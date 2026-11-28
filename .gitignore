@@ -24,8 +24,6 @@ tools/find_layout_strings.py
 tools/gen_stable_ids.py
 tools/stable_ids.txt
 build.ps1
-gradlew
-gradlew.bat
 # 本地打包產物
 release/*.idsig
 
