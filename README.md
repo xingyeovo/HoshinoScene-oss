@@ -31,6 +31,12 @@
 - **Android SDK**（compileSdk 36，可在 `local.properties` 中配置 `sdk.dir`）
 - Gradle 8.13（已内置 `gradle/wrapper`）· AGP 8.13.0
 
+### 当前构建状态
+
+仓库保存的构建日志显示，资源合并、资源处理和 ViewBinding 生成阶段已通过，`compileDebugJavaWithJavac` 在编译反编译源码时失败。日志中有 200 行错误诊断，同一批诊断出现两次，javac 汇总为 100 条错误，主要集中在 `app/src/main/java/a/`。[查看构建日志](docs/build-assembleDebug.log)
+
+混合构建辅助脚本 `tools/build_obf_classes.sh` 需要本地准备 smali 目录、apktool 2.9.3 和 dex2jar 2.4，分别通过 `SMALI_SRC`、`APKTOOL_JAR` 和 `DEX2JAR` 指定。运行 `bash tools/build_obf_classes.sh` 会尝试生成 `app/libs/a-classes.jar`。当前 Gradle 配置仍会编译对应的 Java 源文件，混合打包尚待验证。
+
 ### 构建步骤
 
 ```bash
@@ -68,7 +74,7 @@ HoshinoScene/
 | [HoshinoSCEN-OSS反编译工程N1 2026.10 Alpha14.7z](decompiled/) | N1 2026.10 Alpha14（v1.2-N1A14） | 4910 文件 · smali / 资源 / native 库完整还原 |
 | [星野SceneN1 2026.10 Alpha14 Lite.7z](decompiled/) | N1 26.10 Alpha14Lite（v1.2.1-N1A14Lite） | 4914 文件 · smali / 资源 / native 库完整还原 |
 
-> 💡 提示：若只需构建最新版，直接使用根目录的 Gradle 工程即可，无需解压反编译归档。
+> 混合构建所需的 smali 可从对应版本的归档提取。
 
 ## 🔐 签名说明
 

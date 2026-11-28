@@ -1,7 +1,7 @@
 # 星野Scene Gradle工程
 
 > 类型：APK 交付工程
-> 交付目录：`/workspace/hoshino-scene-recovered/`
+> 历史交付目录（构建机路径）：`/workspace/hoshino-scene-recovered/`
 > 还原依据：解包产物 + jadx 1.5.0 全量反编译
 > 交付目标：**可编译、可继续维护的 Gradle 工程**（非逐字节源码复原）
 
@@ -10,7 +10,7 @@
 ## 1. 项目来源
 
 未知来源<>
-解包产物还原而来：
+下表及 §2 的路径属于原始解包和 jadx 工作目录。公开仓库中的资源位于 `app/src/main/`，Java 源码位于 `app/src/main/java/`。
 
 | 输入 | 说明 |
 |------|------|
@@ -48,6 +48,8 @@ gradle assembleDebug
 
 ## 3. 目录结构
 
+下图列出公开仓库的主要文件。`local.properties` 由本地配置。下文的 `res/`、`assets/` 相对于 `app/src/main/`，Java 包路径相对于 `app/src/main/java/`。
+
 ```
 hoshino-scene-recovered/
 ├── settings.gradle                      # 工程声明 + 仓库
@@ -78,7 +80,6 @@ hoshino-scene-recovered/
 │   └── src/main/jniLibs/arm64-v8a/libnative-lib.so   # 运行基准（原样保留）
 │
 ├── native/                              # ★ native 层逆向还原（本次新增）
-│   ├── README.md                        # native 层还原说明
 │   ├── src/
 │   │   ├── native-lib.cpp               # ★ 还原的 C++ 源码（主交付物）
 │   │   ├── jni_utils.h                  # jstringToChar 声明
@@ -88,35 +89,21 @@ hoshino-scene-recovered/
 │   │   ├── getKernelPropLong.asm
 │   │   ├── getVulkanDeviceInfoMap.asm
 │   │   └── jstringToChar.asm
-│   ├── prebuilt-binaries/               # ★ 预编译二进制鉴定（本次新增）
-│   │   ├── busybox/
-│   │   │   ├── analysis.md              # 版本/来源/工具链/applet/复现方式
-│   │   │   └── applets.txt              # 69 个 applet 清单
-│   │   ├── daemon/
-│   │   │   ├── analysis.md              # ⚠️ 旧结论（已作废）
-│   │   │   ├── entropy-report.md        # 熵值 + 段映射异常分析
-│   │   │   ├── entry-disassembly.asm    # 入口 stub 反汇编
-│   │   │   ├── strings-extract.txt      # strings -a 提取结果
-│   │   │   └── unpack/                  # ★★ 脱壳产物（本次攻克）
-│   │   │       ├── daemon.unpacked      # ★ 脱壳结果：Go 1.24.0 ELF（6.58MB）
-│   │   │       ├── attack-report.md     # 总报告
-│   │   │       ├── qa-validation-report.md  # ★ QA 独立复核
-│   │   │       ├── load-chain.md        # 加载链还原
-│   │   │       ├── keystream-analysis.md   # 加密假设否定
-│   │   │       └── tools/               # nrv2b.py + run_unpack.sh 等
-│   │   └── scripts/                     # ★ 已还原 shell 脚本源码（① 档）
-│   │       ├── README.md                # 脚本清单与逐个功能说明
-│   │       ├── res_raw/                 # res/raw 脚本文本
-│   │       ├── res_raw_json/            # res/raw JSON 配置
-│   │       └── assets_toolkit/          # assets/toolkit 脚本文本
-│   └── docs/
-│       ├── reverse-engineering-notes.md # 逆向过程与地址映射
-│       ├── api-surface.md               # 导出/导入符号、依赖库清单
-│       ├── confidence-report.md         # 逐函数还原置信度
-│       └── validation-report.md         # 语法 + 符号对照验证报告
+│   └── prebuilt-binaries/               # ★ 预编译二进制鉴定（本次新增）
+│       ├── busybox/
+│       │   └── applets.txt              # 69 个 applet 清单
+│       ├── daemon/
+│       │   ├── entry-disassembly.asm    # 入口 stub 反汇编
+│       │   ├── strings-extract.txt      # strings -a 提取结果
+│       │   └── unpack/                  # ★★ 脱壳产物（本次攻克）
+│       │       ├── daemon.unpacked      # ★ 脱壳结果：Go 1.24.0 ELF（6.58MB）
+│       │       └── tools/               # nrv2b.py + run_unpack.sh 等
+│       └── scripts/                     # ★ 已还原 shell 脚本源码（① 档）
+│           ├── res_raw/                 # res/raw 脚本文本
+│           ├── res_raw_json/            # res/raw JSON 配置
+│           └── assets_toolkit/          # assets/toolkit 脚本文本
 │
 ├── native/bpf/                          # ★★ eBPF 内核程序还原（本次补齐）
-│   ├── README.md                        # 鉴定报告（三档结论 + 已确证/未能确证分开）
 │   ├── kprobe_sys_execve.o              # 原始基准（MD5 同源于 res/raw）
 │   ├── tracepoint_thread.o              # 原始基准
 │   ├── bpf_arm64_bpfel.o                # 原始基准
@@ -127,14 +114,11 @@ hoshino-scene-recovered/
 │   │   └── tracepoint_thread.c          # ~95% 语义等价
 │   ├── disasm/*.asm                     # llvm-objdump 反汇编
 │   └── analysis/                        # 节头/符号/重定位/字符串/BTF + btf_dump.py
-│       ├── validation-report.md         # 工程师自验证（含 R1 修复记录）
-│       └── qa-validation-report.md      # ★ QA 独立复核（发现并修正 1 处功能缺陷）
 │
 ├── signing/                             # ★ 签名/密钥资料（按项目作者要求公开入库）
 │   ├── README.md                        # 公开说明：来源、口令、复现签名命令
 │   ├── 星野oss.jks                      # 原始密钥库（原始文件名，2266 B）
 │   ├── hoshino.jks                      # 同内容副本（与 app/keystore/ 一致）
-│   ├── 星野oss.txt                      # 原始口令备注文件
 │   ├── signature.data                   # 原始签名块（4096 B，META-INF 提取）
 │   └── AndroidManifest.original.xml     # 未清理的原始 Manifest（对照用）
 │
@@ -152,10 +136,8 @@ hoshino-scene-recovered/
 │   └── r-name-map.json                  # 反向映射（生成物）
 │
 ├── docs/
-│   ├── REcovery-notes.md                # 还原过程记录
-│   ├── validation-report.md             # 静态完整性校验报告
-│   ├── r-resource-map.md                # R 资源映射表（人类可读）
-│   └── obfuscation-dependency-list.md   # 混淆依赖清单
+│   ├── RECOVERY.md                     # 本文
+│   └── build-assembleDebug.log          # 历史构建日志
 │
 └── README.md
 ```
@@ -197,7 +179,7 @@ hoshino-scene-recovered/
 
 ### L3 — 不可还原项（明确不承诺）❌
 
-见 `docs/REcovery-notes.md` §5。要点：原始包名/类名、代码注释、调试行号、
+历史还原笔记未入库。原始包名/类名、代码注释、调试行号、
 局部变量名、Kotlin 语言特征、Git 历史**不可还原**。
 （注：native 源码已于本次补齐还原，见 `native/` 目录；仅少量位段语义标注为推测。）
 
@@ -210,7 +192,7 @@ hoshino-scene-recovered/
 
 除 Java 层与 `libnative-lib.so` 外，APK 还包含两个**原生二进制**与一批**脚本**。
 本次对它们做了**可还原性鉴定**，并**如实**区分三档结论。
-详细报告见 `native/prebuilt-binaries/README.md` 及各子目录。
+鉴定总报告未入库。可核对 `native/prebuilt-binaries/` 中的清单、反汇编和脚本。
 
 | 文件 | 类型 | 是否可还原 | 还原结论 |
 |------|------|:----------:|----------|
@@ -218,14 +200,14 @@ hoshino-scene-recovered/
 | `assets/toolkit/busybox` | ELF aarch64 静态可执行 | **不需要** | **② 第三方成品**：**BusyBox v1.36.1**（NDK r25c，static，**69 applet**）；源码在上游，记录版本即可复现 |
 | `res/raw/up` `rish` `up_adb_android12.sh` | shell 脚本 | **是** | **① 已还原**：daemon 启动保活 / Shizuku / ADB 模式 |
 | `res/raw/change_mac_1` `_2` `install_apk` `install_image` `module_system_prop` | shell 脚本/文本 | **是** | **① 已还原**：MAC 修改 / 静默装 APK / 烧镜像 / prop 模板 |
-| `res/raw/perf_*.json`(6) `static_ops*.json`(2) | JSON | **是** | **① 已还原**：性能调度参数模板 / AppOps 清单 |
+| `res/raw/perf_*`(6) `static_ops*.json`(2) | JSON | **是** | **① 已还原**：性能调度参数模板 / AppOps 清单 |
 | `assets/toolkit/binary_exist.sh` `item_exist.sh` `kr_install_busybox.sh` `pipe` `run` | shell 脚本 | **是** | **① 已还原**：探测 / busybox 安装 / daemon 管道 / 脚本派发 |
 
 **三档结论**：
 
 - **① 已还原源码** —— `libnative-lib.so`（逆向 C++）+ 全部 shell/JSON 脚本（文本即源码）+ 3 个 eBPF `.o`（→C 源码）
 - **② 第三方/成品** —— `busybox`（记录版本即可复现）；`daemon` 已脱壳为 Go 1.24.0 程序（见 §4.7）
-- **③ 不可静态还原** —— `sched_ext.o`（0 字节丢失）、`scene.json`（0 字节）
+- **③ 不可静态还原** —— `sched_ext.o`（0 字节丢失）、`scene.json`（历史输入为 0 字节，未入库）
 
 ---
 
@@ -267,7 +249,7 @@ hoshino-scene-recovered/
 
 > ⚠️ **诚实声明**：这三个 `.o` 的**运行时加载链路未能从 Java 层完全确证**（Java 侧零命中）。
 > 已确证的是：`res/raw/` 下的 `.o` 与 `native/bpf/` 内基准 **MD5 同源**。
-> 详见 `native/bpf/README.md`（严格区分「已确证 / 未能确证」）与 `native/bpf/analysis/qa-validation-report.md`。
+> 原鉴定报告与 QA 报告未入库，可核对 `native/bpf/analysis/` 中的分析数据。
 
 ---
 
@@ -291,15 +273,11 @@ hoshino-scene-recovered/
 | 文件 | 说明 |
 |------|------|
 | `native/prebuilt-binaries/daemon/unpack/daemon.unpacked` | **脱壳产物**：6,580,688 B，合法 AArch64 **Go 1.24.0** 动态可执行，entry `0x2c46c0`，sha256 `b3ececf6…` |
-| `unpack/attack-report.md` | 总报告（方案定性 / 加载链 / 产物校验） |
-| `unpack/qa-validation-report.md` | ★ QA 独立复核（发现并促使修复 off-by-0x1000 错位） |
-| `unpack/load-chain.md` | 加载链完整还原（`up`→stub→NRV2B→stage-1 loader→真实 daemon） |
-| `unpack/keystream-analysis.md` | 线 C 统计检验（否定全部加密假设） |
-| `unpack/tools/` | 可复现脚本（`nrv2b.py` 纯静态解压 + `run_unpack.sh` 一键脱壳） |
+| `native/prebuilt-binaries/daemon/unpack/tools/` | 可复现脚本（`nrv2b.py` 纯静态解压 + `run_unpack.sh` 一键脱壳） |
 
 **真实 daemon 是什么**：一个 **Go 语言守护进程**（Scene 特权守护进程，TCP `:8765`），
 功能含 eBPF 引擎（`bpf_arm64_bpfel.o` 正是它加载的）、FAS 帧率引擎（`fas_engine`/`currentFPS`）、
-CPU/GPU 调频、cgroup 管理。关键串：`scene7.omarea.com`、`SCENE-DAEMON`、`/dev/scene`、
+CPU/GPU 调频、cgroup 管理。二进制中的字符串与设备运行时路径：`scene7.omarea.com`、`SCENE-DAEMON`、`/dev/scene`、
 `com.omarea.vtools/files/scene-daemon`。
 
 > **遗留（诚实声明）**：壳剥离了节头（`readelf -S`/`nm` 不可用）与 Go buildinfo 魔数，
@@ -337,7 +315,7 @@ echo "sdk.dir=/opt/android-sdk" > local.properties
 > 本环境已验证 `gradle -p . tasks` 配置阶段 **BUILD SUCCESSFUL**（AGP 成功加载）；
 > 资源阶段（`mergeDebugResources` / `processDebugResources` / `dataBindingGenBaseClassesDebug`）
 > 亦通过；`compileDebugJavaWithJavac` 因 R8 混淆还原缺口未通过。
-> 完整实测结论见 `docs/validation-report.md` §7 与 `docs/REcovery-notes.md` §7。
+> 历史构建输出见 [build-assembleDebug.log](build-assembleDebug.log)。当前静态报告可运行 `python -B tools/validate_project.py` 生成。
 
 ### 5.3 R 映射（可选，P1）
 
@@ -370,7 +348,6 @@ python3 tools/apply_r_map.py --apply   # 实际替换为 R.xxx（自动备份 .b
 |------|------|
 | `signing/星野oss.jks` | 原始签名密钥库（逐字节来自 APK 解包产物） |
 | `signing/hoshino.jks` | 同上的副本，工程实际引用名 |
-| `signing/星野oss.txt` | 原始密钥说明文本 |
 | `signing/signature.data` | 原始 APK 签名数据 |
 | `signing/AndroidManifest.original.xml` | 原始 Manifest 副本（未清理版） |
 
@@ -388,8 +365,8 @@ python3 tools/apply_r_map.py --apply   # 实际替换为 R.xxx（自动备份 .b
 
 1. **【P0，最重要】`assembleDebug` 未通过 `compileDebugJavaWithJavac`**（诚实记录，未伪造成功）。
    资源阶段（`mergeDebugResources` / `processDebugResources` / `dataBindingGenBaseClassesDebug`）
-   **全部通过**，仅 Java 编译因 **R8 混淆 + jadx 还原缺口** 失败，稳定在约 **200 条**报错，
-   全部集中在 L2 黑盒 `a/**`（尤以 `a/fa0.java` 64 条、`a/fs1.java` 50 条为甚）：
+   **全部通过**，仅 Java 编译因 **R8 混淆 + jadx 还原缺口** 失败，历史日志含 **200 行错误诊断**（去重后 100 条），
+   主要集中在 L2 黑盒 `a/**`（其中 `a/fa0.java` 和 `a/fs1.java` 的诊断较多）：
    - 94 条 `call to this must be first statement in constructor`
      （R8 把「按参数 switch 的内联构造器」合并，jadx 误还原为构造器体内的 `this(N)`）；
    - 58 条 `cannot find symbol`（缺失的被内联/匿名化合成类，如 `a.b31/a.v81/a.r1/a.r5/a.n40/a.lm/a.a80`，
@@ -406,20 +383,20 @@ python3 tools/apply_r_map.py --apply   # 实际替换为 R.xxx（自动备份 .b
    已用 `tools:viewBindingIgnore` 占位并禁用 ViewBinding，属 L3 不可还原项。
 5. **`minSdk=26` 为推断值**（U-1）——Manifest 无 `uses-sdk` 节点，依据 TileService（API 24+）、
    `FOREGROUND_SERVICE_SPECIAL_USE`（API 34）等证据推断，待运行期验证。
-6. **`scene.json` 为 0 字节**——疑似运行时生成或丢失（R9）。
+6. **历史输入 `scene.json` 为 0 字节，未入库**——疑似运行时生成或丢失（R9）。
 7. **native `libnative-lib.so` 已 stripped**——本次已通过 `llvm-objdump` 逆向还原出
    **完整 C++ 源码**（`native/src/native-lib.cpp`），3 个导出符号与全部 13 个 HashMap 键
-   精确恢复；语法检查与符号对照均通过（`native/docs/validation-report.md`）。
-   遗留少量**推测项**（如 conformanceVersion 分量语义）已在置信度报告中标注。
+   精确恢复；语法检查与符号对照均通过（历史报告未入库）。
+   遗留少量**推测项**（如 conformanceVersion 分量语义）已在未入库的置信度报告中标注。
    `.so` 原文件保留于 `app/src/main/jniLibs/arm64-v8a/` 作为运行基准。
 8. **`res` 实测 1514 < PRD 基线 1573**——差异为基线含 `original/` 副本与部分目录计数口径不同，
    核心资源（layout/drawable/values）完整。
 9. **【已解决，本次攻克】`res/raw/daemon` 实为 UPX-NRV2B 自解压壳，非加密**——
    旧结论（自研壳+全量加密）**已作废**。经作者提示重新取证 + QA 独立验证，已**成功脱壳**
    为 Go 1.24.0 程序（`native/prebuilt-binaries/daemon/unpack/daemon.unpacked`，6.58MB）。
-   详见 §4.7。旧报告 `native/prebuilt-binaries/daemon/analysis.md` 顶部已标注作废。
+   详见 §4.7。旧鉴定报告已作废，未入库。
 10. **`assets/toolkit/busybox` 为第三方成品（BusyBox 1.36.1）**——无需逆向，
-    记录版本/工具链/69 applet 即可复现。详见 `native/prebuilt-binaries/busybox/analysis.md`。
+    记录版本/工具链/69 applet 即可复现。applet 清单见 `native/prebuilt-binaries/busybox/applets.txt`。
 11. **【已解决，本次补齐】3 个 eBPF 目标文件此前遗漏**——已完整还原 C 源码（`native/bpf/`）。
     `kprobe_sys_execve.c` 与 `scheduler_fas_bpf.c` **逐字节等价**，`tracepoint_thread.c` **语义等价**
     （7512 vs 7744 指令，差异为尾块合并，无功能损失）。还原过程中由 QA 发现并修正 1 处真实功能缺陷
@@ -427,7 +404,7 @@ python3 tools/apply_r_map.py --apply   # 实际替换为 R.xxx（自动备份 .b
 12. **`res/raw/sched_ext.o` 为 0 字节**——sched_ext 调度器 BPF 对象，**内容已丢失**，
     无法还原（与 `scene.json` 同类的缺失项）。
 13. **eBPF 三个 `.o` 的运行时加载链路未能从 Java 层完全确证**——Java 侧零命中（daemon 加壳、payload 密文）。
-    已确证的仅：`res/raw/*.o` 与 `native/bpf/` 基准 **MD5 同源**。详见 `native/bpf/README.md`。
+    已确证的仅：`res/raw/*.o` 与 `native/bpf/` 基准 **MD5 同源**。原鉴定报告未入库。
 14. **全工程原生 ELF 经扫描共 6 个**（`libnative-lib.so` / `daemon` / `busybox` / 3 个 `.o`），
     经 `file` 全量扫描确认**无第 7 个被遗漏的原生二进制**。
 
@@ -435,24 +412,14 @@ python3 tools/apply_r_map.py --apply   # 实际替换为 R.xxx（自动备份 .b
 
 ## 8. 文档索引
 
-| 文档 | 内容 |
+| 已入库资料 | 内容 |
 |------|------|
-| `docs/REcovery-notes.md` | 还原过程记录、jadx 命令、混淆依赖与 R 映射说明 |
-| `docs/validation-report.md` | 静态完整性校验结果（计数 / 组件 / 引用解析率） |
-| `docs/r-resource-map.md` | 8866 条 R 资源 ID ↔ 具名常量映射 |
-| `docs/obfuscation-dependency-list.md` | `a` 包被引用清单与解析情况 |
-| `native/prebuilt-binaries/README.md` | **预编译二进制与脚本鉴定总览（三档结论）** |
-| `native/prebuilt-binaries/busybox/analysis.md` | busybox 版本/来源/复现 |
-| `native/prebuilt-binaries/daemon/analysis.md` | ⚠️ 旧结论（已作废，见顶部标注） |
-| `native/prebuilt-binaries/daemon/unpack/attack-report.md` | ★ **daemon 脱壳总报告（UPX-NRV2B，非加密）** |
-| `native/prebuilt-binaries/daemon/unpack/qa-validation-report.md` | ★ **QA 独立复核（发现并促使修复 off-by-0x1000 错位）** |
-| `native/prebuilt-binaries/daemon/unpack/load-chain.md` | 加载链完整还原 |
-| `native/prebuilt-binaries/daemon/unpack/daemon-modules.md` | ★ **daemon 功能模块架构还原（13 模块 + Mermaid 图）** |
-| `native/ARCHITECTURE.md` | ★ **源码架构总览（原始多仓库推断 + 还原映射 + 目录架构）** |
-| `native/prebuilt-binaries/scripts/README.md` | 已还原 shell 脚本清单与说明 |
-| `native/bpf/README.md` | ★ **eBPF 内核程序还原鉴定（3 份 C 源码 + 功能说明）** |
-| `native/bpf/analysis/qa-validation-report.md` | ★ **QA 独立复核报告（发现 `SLOT_SYSTEM` 功能缺陷）** |
-| `signing/README.md` | **签名/密钥公开说明（口令、来源、复现签名命令）** |
+| [历史构建日志](build-assembleDebug.log) | 资源处理结果与 javac 诊断 |
+| [资源 ID 映射](../tools/r-id-map.json) | 资源 ID 与具名常量的对应关系 |
+| [源码架构总览](../native/ARCHITECTURE.md) | 原始仓库推断与还原映射 |
+| [签名说明](../signing/README.md) | 公开材料的来源与使用方式 |
+
+运行 `python -B tools/validate_project.py` 可在本地生成 `docs/validation-report.md`。历史还原笔记、混淆依赖清单、资源映射说明、native 与 eBPF 验证报告、预编译二进制分析报告、脚本说明和原始口令备注未随仓库公开。
 
 ---
 
