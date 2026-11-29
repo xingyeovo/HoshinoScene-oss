@@ -1571,7 +1571,7 @@ Direct模式，接收端連線到分享端建立的熱點後收發資料。
     <string name="power_stat_unknown_app">未知應用</string>
     <string name="power_temperature">溫度</string>
     <string name="power_title">選擇操作</string>
-    <string name="power_used">已使用</string>
+    <string name="power_used">亮屏時間</string>
     <string name="powersave">省電模式</string>
     <string name="powersave_desc">老年人直呼內行</string>
     <string name="powersave_short">省電</string>

@@ -122,25 +122,212 @@ public final class ActivityPowerStat extends a.p5 {
         return (com.omarea.ui.power.PowerStatView) this.t.a(D[16]);
     }
 
-    /* JADX WARN: Removed duplicated region for block: B:16:0x00d5 A[Catch: all -> 0x00da, TRY_LEAVE, TryCatch #5 {all -> 0x00da, blocks: (B:14:0x00cf, B:16:0x00d5), top: B:13:0x00cf }] */
-    /* JADX WARN: Removed duplicated region for block: B:21:0x010f A[Catch: all -> 0x0114, TRY_LEAVE, TryCatch #2 {all -> 0x0114, blocks: (B:19:0x0109, B:21:0x010f), top: B:18:0x0109 }] */
-    /* JADX WARN: Removed duplicated region for block: B:25:0x014f  */
-    /* JADX WARN: Removed duplicated region for block: B:31:0x016f  */
-    /* JADX WARN: Removed duplicated region for block: B:33:0x0174  */
-    /* JADX WARN: Removed duplicated region for block: B:38:0x017d  */
-    /* JADX WARN: Removed duplicated region for block: B:42:0x0171  */
-    /* JADX WARN: Removed duplicated region for block: B:44:0x0168 A[SYNTHETIC] */
-    /* JADX WARN: Removed duplicated region for block: B:47:0x0118  */
-    /* JADX WARN: Removed duplicated region for block: B:60:0x00de  */
-    /*
-        Code decompiled incorrectly, please refer to instructions dump.
-        To view partially-correct add '--show-bad-code' argument
-    */
+    /**
+     * Load battery usage statistics for the selected session and update the UI.
+     *
+     * <p>Restored from Alpha14 Lite and fixed to measure actual screen-on sampling duration
+     * ({@code count(1) * 3s}) instead of {@code max(time) - min(time)}, and to compute lock-screen
+     * duration as {@code total_span - screen_on_duration} because sampling pauses while screen off.
+     */
     public final void r() {
-        /*
-            Method dump skipped, instructions count: 457
-            To view this dump add '--comments-level debug' option
-        */
-        throw new UnsupportedOperationException("Method not decompiled: com.omarea.vtools.activities.ActivityPowerStat.r():void");
+        final int capacity = a.oq0.f;
+        final double temperature = a.oq0.f417a;
+        final float rawCapacity = this.B.d(capacity);
+        final double voltage = a.oq0.f();
+        final java.lang.String sessionStr = a.ii1.d("", this.A);
+
+        this.y.m();
+        final java.util.ArrayList<com.omarea.model.PowerStatAVG> data = new java.util.ArrayList<>();
+        java.lang.String listSql =
+                "select * from ("
+                        + "select avg(current) AS current, avg(current * voltage) AS power, avg(temperature) as avg, min(temperature) as min, max(temperature) as max, package, mode, count(current) "
+                        + "from records where session = ?1 and status in (?2, ?3) and screen_on = 1 "
+                        + "and package is not null and package != '' and package not like '%:%' and package not like '% %' and package not like '%#%' and package not like 'Notification%' "
+                        + "and package not in ('android','com.android.systemui','com.oplus.screenshot','com.omarea.vtools') "
+                        + "group by package, mode "
+                        + "union all "
+                        + "select avg(current) AS current, avg(current * voltage) AS power, avg(temperature) as avg, min(temperature) as min, max(temperature) as max, '锁屏' as package, '' as mode, "
+                        + "max(0, ((select max(cast(time as integer)) - min(cast(time as integer)) from records where session = ?4 and status in (?5, ?6)) / 3000) "
+                        + "- (select count(1) from records where session = ?4 and status in (?5, ?6) and screen_on = 1)) "
+                        + "from records where session = ?4 and status in (?5, ?6) and screen_on = 0 having count(1) > 0"
+                        + ") r order by current";
+        try (android.database.Cursor cursor = ((android.database.sqlite.SQLiteDatabase) this.y.d).rawQuery(
+                listSql, new java.lang.String[]{sessionStr, "3", "4", sessionStr, "3", "4"})) {
+            while (cursor.moveToNext()) {
+                com.omarea.model.PowerStatAVG item = new com.omarea.model.PowerStatAVG();
+                item.current = cursor.getInt(0);
+                item.power = cursor.getDouble(1);
+                item.avgTemperature = cursor.getInt(2);
+                item.minTemperature = cursor.getInt(3);
+                item.maxTemperature = cursor.getInt(4);
+                item.packageName = cursor.getString(5);
+                item.mode = cursor.getString(6);
+                item.count = cursor.getInt(7);
+                data.add(item);
+            }
+        } catch (java.lang.Exception unused) {
+            data.clear();
+        }
+
+        a.rx0 rx0Var = new a.rx0(this, true, 4);
+        a.wv.M0(a.wv.b(a.z80.b), null, new a.vd(data, rx0Var, this, null), 3);
+
+        this.y.m();
+        int screenOnCount = 0;
+        try (android.database.Cursor cursor = ((android.database.sqlite.SQLiteDatabase) this.y.d).rawQuery(
+                "select count(1) from records where session = ? and screen_on = 1 and status in (?, ?)",
+                new java.lang.String[]{sessionStr, "3", "4"})) {
+            if (cursor.moveToNext()) {
+                screenOnCount = cursor.getInt(0);
+            }
+        }
+        this.C.getClass();
+        final java.lang.String totalDuration = a.gy.o((screenOnCount * 3L) / 60.0d);
+
+        double rawPower = 0.0d;
+        try (android.database.Cursor cursor = this.y.getWritableDatabase().rawQuery(
+                "select avg(current * voltage) AS power from records where session = ? and status in (?, ?) and screen_on = 1",
+                new java.lang.String[]{sessionStr, "3", "4"})) {
+            if (cursor.moveToNext()) {
+                rawPower = cursor.getDouble(0);
+            }
+        }
+        final double avgPowerAbs = java.lang.Math.abs(rawPower);
+
+        q().setSessionId(this.A);
+
+        android.content.Context context = getContext();
+        a.wv.w(context, "context");
+        java.lang.Object systemService = context.getSystemService("accessibility");
+        a.wv.t(systemService, "null cannot be cast to non-null type android.view.accessibility.AccessibilityManager");
+        boolean accessibilityActive = false;
+        for (android.accessibilityservice.AccessibilityServiceInfo serviceInfo : ((android.view.accessibility.AccessibilityManager) systemService).getEnabledAccessibilityServiceList(-1)) {
+            java.lang.String id = serviceInfo.getId();
+            a.wv.v(id, "serviceInfo.id");
+            if (a.yi1.h2(id, "AccessibilitySceneMode", false)) {
+                accessibilityActive = true;
+                break;
+            }
+        }
+        final boolean isAccessibilityActive = accessibilityActive;
+
+        final boolean realtime = this.z == this.A;
+        java.lang.String resolvedTitle;
+        if (realtime) {
+            resolvedTitle = getString(2131952918);
+        } else {
+            a.l61 session = this.y.j(this.A);
+            if (session != null) {
+                resolvedTitle = a.gy.g(session.beginTime);
+            } else {
+                resolvedTitle = getString(2131952892);
+                a.wv.v(resolvedTitle, "getString(R.string.menu_charge)");
+            }
+        }
+        final java.lang.String title = resolvedTitle;
+
+        a.cp cpVar = com.omarea.Scene.c;
+        a.fs1.L(new java.lang.Runnable() {
+            @Override
+            public void run() {
+                ActivityPowerStat.this.setTitle(title);
+
+                View navWarning = ActivityPowerStat.this.n.a(D[10]);
+                boolean hideWarning = isAccessibilityActive
+                        || (a.fs1.D().getBoolean("daemon_auto", true) && a.wv.e(a.q10.t(), "root"));
+                navWarning.setVisibility(hideWarning ? View.GONE : View.VISIBLE);
+
+                android.widget.LinearLayout realtimeLayout = (android.widget.LinearLayout) ActivityPowerStat.this.s.a(D[15]);
+                realtimeLayout.setVisibility(realtime ? View.VISIBLE : View.GONE);
+                ActivityPowerStat.this.o().setVisibility(realtimeLayout.getVisibility());
+
+                a.wh adapter = new a.wh(ActivityPowerStat.this.getContext(), data);
+                boolean sortWithSum = a.fs1.s("pu_sort_with_sum", true);
+                if (adapter.h != sortWithSum) {
+                    adapter.h = sortWithSum;
+                    adapter.s();
+                    adapter.f();
+                }
+                boolean wattMode = a.fs1.s("pu_watt_mode", true);
+                if (adapter.i != wattMode) {
+                    adapter.i = wattMode;
+                    adapter.s();
+                    adapter.f();
+                }
+                boolean groupMode = a.fs1.s("pu_group_mode", false);
+                if (adapter.j != groupMode) {
+                    adapter.j = groupMode;
+                    adapter.s();
+                    adapter.f();
+                }
+                ActivityPowerStat.this.p().setAdapter(adapter);
+
+                ((android.widget.TextView) ActivityPowerStat.this.p.a(D[12])).setText(totalDuration);
+
+                android.widget.TextView avgPowerView = (android.widget.TextView) ActivityPowerStat.this.d.a(D[0]);
+                android.widget.TextView predictView = (android.widget.TextView) ActivityPowerStat.this.o.a(D[11]);
+                if (avgPowerAbs > 0.0d) {
+                    a.ai1.v(new java.lang.Object[]{java.lang.Double.valueOf(avgPowerAbs / 1000.0d)}, 1, "%.2fW", "format(format, *args)", avgPowerView);
+                    ActivityPowerStat.this.C.getClass();
+                    predictView.setText(a.gy.o((a.oq0.d() / avgPowerAbs) * 60.0d * 0.9d));
+                } else {
+                    avgPowerView.setText("--W");
+                    predictView.setText("--");
+                }
+
+                if (rawCapacity > -1.0f) {
+                    java.lang.String capStr = rawCapacity + "%";
+                    android.text.SpannableString spannable = new android.text.SpannableString(capStr);
+                    if (a.yi1.g2(capStr, ".")) {
+                        android.widget.TextView capView = ActivityPowerStat.this.o();
+                        spannable.setSpan(
+                                new android.text.style.AbsoluteSizeSpan((int) (capView.getTextSize() * 0.45d), false),
+                                a.yi1.m2(capStr, ".", 0, false, 6),
+                                a.yi1.q2(capStr, "%", 6),
+                                33);
+                        spannable.setSpan(
+                                new android.text.style.AbsoluteSizeSpan((int) (capView.getTextSize() * 0.65d), false),
+                                a.yi1.m2(capStr, "%", 0, false, 6),
+                                capStr.length(),
+                                33);
+                    }
+                    ActivityPowerStat.this.o().setText(spannable);
+                } else {
+                    ActivityPowerStat.this.o().setText(capacity + "%");
+                }
+
+                int statusResId;
+                switch (a.oq0.i) {
+                    case 2:
+                        statusResId = 2131952043;
+                        break;
+                    case 3:
+                        statusResId = 2131952044;
+                        break;
+                    case 4:
+                        statusResId = 2131952046;
+                        break;
+                    case 5:
+                        statusResId = 2131952045;
+                        break;
+                    default:
+                        statusResId = 2131952048;
+                        break;
+                }
+                ((android.widget.TextView) ActivityPowerStat.this.h.a(D[4])).setText(ActivityPowerStat.this.getString(statusResId));
+
+                ((android.widget.TextView) ActivityPowerStat.this.j.a(D[6])).setText(voltage + "v");
+                ((android.widget.TextView) ActivityPowerStat.this.i.a(D[5])).setText(temperature + "℃");
+
+                android.widget.TextView sizeView = (android.widget.TextView) ActivityPowerStat.this.f.a(D[2]);
+                if (a.fs1.s("pu_watt_mode", true)) {
+                    java.lang.String whStr = java.lang.String.format("%.1f", java.lang.Double.valueOf(a.oq0.d() / 1000.0d));
+                    a.wv.v(whStr, "format(format, *args)");
+                    sizeView.setText(whStr.concat("Wh"));
+                } else {
+                    sizeView.setText(a.ai1.c(a.oq0.c(), "mAh   "));
+                }
+            }
+        });
     }
 }
