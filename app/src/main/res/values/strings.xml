@@ -1688,7 +1688,7 @@ You need to activate the AccessibilityService and keep the Scene running in the 
     <string name="power_shutdown_desc">General shutdown</string>
     <string name="power_temperature">Temperature</string>
     <string name="power_title">Please choose</string>
-    <string name="power_used">Used</string>
+    <string name="power_used">Screen On</string>
     <string name="powersave">PowerSave</string>
     <string name="powersave_desc">"Old people think it's great"</string>
     <string name="powersave_short">PowerSave</string>

@@ -1367,7 +1367,7 @@ Direct模式，接收端连接到分享端创建的热点后收发数据。
     <string name="power_shutdown_desc">正常关机</string>
     <string name="power_temperature">温度</string>
     <string name="power_title">选择操作</string>
-    <string name="power_used">已使用</string>
+    <string name="power_used">亮屏时间</string>
     <string name="powersave">省电模式</string>
     <string name="powersave_desc">老年人直呼内行</string>
     <string name="powersave_short">省电</string>
